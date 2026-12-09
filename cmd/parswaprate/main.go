@@ -385,7 +385,7 @@ func calculateKRXParRate(input PricingInput) (*PricingOutput, error) {
 
 	// For a spot-start trade (effective == trade_date), the first-period
 	// floating fixing is the previous business day's CD91 — which the
-	// curve already carries as its "91D" par quote. Synthesize that one
+	// curve already carries as its "91D" or equivalent "3M" quote. Synthesize that one
 	// entry so callers don't have to repeat market data the curve provides.
 	// Explicit reference_rate_fixings always take precedence and are required
 	// for back-dated trades where prior fixings can't be derived from today's
@@ -395,7 +395,11 @@ func calculateKRXParRate(input PricingInput) (*PricingOutput, error) {
 	case len(input.ReferenceRateFixings) > 0:
 		refFeed = calendar.NewMapReferenceRateFeed(input.ReferenceRateFixings)
 	case effDate.Equal(tradeDate):
-		if rate91D, ok := input.CurveQuotes["91D"]; ok {
+		rate91D, ok := input.CurveQuotes["91D"]
+		if !ok {
+			rate91D, ok = input.CurveQuotes["3M"]
+		}
+		if ok {
 			fixingDate := calendar.AddBusinessDays(calendar.KR, tradeDate, -1)
 			refFeed = calendar.NewMapReferenceRateFeed(map[string]float64{
 				fixingDate.Format("2006-01-02"): rate91D,
